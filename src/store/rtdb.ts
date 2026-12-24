@@ -211,6 +211,9 @@ export class RtdbStore implements BoardStore {
       role = snap.val() === "owner" || snap.val() === "member" ? snap.val() : undefined;
     }
     if (role === "owner") throw new AppError("The owner stays on the board.");
+    if (this.path === "boards/general" || memberId.startsWith("demo-")) {
+      throw new AppError("People stay on the general board.");
+    }
 
     const cardsSnap = await get(ref(this.db, `${this.path}/cards`));
     const cards = (cardsSnap.val() ?? {}) as Record<string, CardNode>;

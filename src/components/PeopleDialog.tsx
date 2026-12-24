@@ -9,6 +9,8 @@ interface Props {
   members: Member[];
   currentUid: string;
   inviteCode?: string;
+  /** The shared board stays open. Nobody owns it, and sample teammates stay on it. */
+  shared?: boolean;
   onRemove: (memberId: string) => Promise<void>;
   onLeave: () => Promise<void>;
   onDeleteBoard: () => Promise<void>;
@@ -19,6 +21,7 @@ export function PeopleDialog({
   members,
   currentUid,
   inviteCode,
+  shared = false,
   onRemove,
   onLeave,
   onDeleteBoard,
@@ -55,7 +58,13 @@ export function PeopleDialog({
 
   return (
     <Modal label="People" onClose={onClose}>
-      {isOwner && inviteCode && (
+      {shared && (
+        <p className="m-0 text-[13px] text-dim">
+          Everyone signed in can join this board. The sample teammates are placeholders.
+        </p>
+      )}
+
+      {isOwner && inviteCode && !shared && (
         <div className="flex flex-col gap-1.5">
           <span className="field-label">Invite link</span>
           <div className="flex gap-2">
@@ -82,7 +91,7 @@ export function PeopleDialog({
                 {member.id === currentUid ? " (you)" : ""}
               </span>
               <span className="text-[11px] uppercase tracking-wide text-dim">
-                {ownerRow ? "Owner" : "Member"}
+                {member.id.startsWith("demo-") ? "Sample" : ownerRow ? "Owner" : "Member"}
               </span>
               {canRemove && (
                 <button
@@ -106,7 +115,7 @@ export function PeopleDialog({
       )}
 
       <div className="flex flex-wrap gap-2 mt-1">
-        {isOwner ? (
+        {shared ? null : isOwner ? (
           confirmDelete ? (
             <>
               <button

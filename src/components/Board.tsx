@@ -14,6 +14,7 @@ import { DashboardView } from "./views/DashboardView";
 import { CardModal } from "./CardModal";
 import { MembersDialog } from "./MembersDialog";
 import { PeopleDialog } from "./PeopleDialog";
+import { GENERAL_BOARD_ID } from "../store/generalBoard";
 import { BoardSwitcher, type BoardSummary } from "./BoardSwitcher";
 import { BoardSkeleton } from "./ui/BoardSkeleton";
 
@@ -210,6 +211,7 @@ export function Board({
           members={members}
           currentUid={account.uid}
           inviteCode={state.inviteCode}
+          shared={account.currentBoardId === GENERAL_BOARD_ID}
           onRemove={account.onRemoveMember}
           onLeave={async () => {
             await account.onLeaveBoard();

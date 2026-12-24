@@ -16,7 +16,9 @@ Open http://localhost:5173.
 
 - With all five `VITE_FIREBASE_*` values in `.env.local`, the app asks you to sign in
   with Google or email and a password. Each account gets private boards. The first
-  board is named after the account, for example `Ada's Board`.
+  board is named after the account, for example `Ada's Board`. Every signed-in
+  account also joins **General**, a shared board filled with sample teammates and
+  cards.
 - If any of those values is missing, the app stays on **localStorage**. The header
   badge says "This browser", and there are no accounts.
 
@@ -73,9 +75,14 @@ npm run build && npm run preview
   The sign-in screen keeps the light/dark toggle. Sign out is in the header.
 - **Private boards** — the header switcher lists your boards, creates a new board,
   and joins a board with an invite code or link. The last open board is remembered.
+- **General** — every signed-in account joins the shared General board. It starts
+  with sample cards and five sample teammates. Nobody owns it, so it cannot be
+  deleted, and people stay on it. If no other board is remembered, General opens
+  first.
 - **People and invites** — signed-in members are the only assignees. The owner
   copies an invite link from People, can remove a member, and can delete the board.
-  A member can leave. Removing someone clears them from their cards.
+  A member can leave. Removing someone clears them from their cards. On General,
+  People lists the sample teammates and does not show an invite link.
 - **Team members** — on the local board, manage members from the header
   ("Members" button) and assign them to cards; each member gets a colored initials avatar
 - **Add / delete columns** — "+ Add column" at the end of the board; a column can
@@ -188,6 +195,7 @@ src/
     seed.ts               Default columns
     index.ts              Firebase config, or the local board
     directory.ts          Profile, create board, join board, last open board
+    generalBoard.ts       Shared General board, sample teammates, and seed cards
     boardPlan.ts          Ordered writes for creating and joining a board
   hooks/useBoard.ts       Store subscription + optimistic drag state
   components/
@@ -195,7 +203,7 @@ src/
     AppHeader.tsx         Title, badge, board switcher, People, sign out
     AuthScreen.tsx        Sign in, create account, and Google
     BoardSwitcher.tsx     Board list, create, and join
-    PeopleDialog.tsx      Members, invite link, leave, and delete
+    PeopleDialog.tsx      Members, invite link, leave, delete, and General
     ThemeToggle.tsx       Light and dark toggle
     Sidebar.tsx           Collapsible view navigation (icons + labels)
     Footer.tsx            Credit + contact links
@@ -218,7 +226,7 @@ src/
       AssigneeView.tsx    Tasks grouped per team member
       DashboardView.tsx   Stats, per-column/workload bars, deadlines, activity
   index.css               Tailwind theme tokens + scrollbars + shared classes
-database.rules.json       Auth-only rules for private boards and invite codes
+database.rules.json       Auth-only rules for private boards, General, and invite codes
 firebase.json             Database rules plus Google and Email/Password
 ```
 
@@ -227,6 +235,7 @@ firebase.json             Database rules plus Google and Email/Password
 - Columns can be added and deleted (when empty) but not renamed or reordered;
   the data model supports reordering (`order` field) but no UI was built for it.
 - Automated tests cover ordering, the local store, the dashboard, activity,
-  sign-in, invites, and the database rules. Run them with `npm test`.
-- The old public `boards/default` data is not migrated. Signed-in boards start empty
-  except for the default columns.
+  sign-in, invites, the General board seed, and the database rules. Run them with
+  `npm test`.
+- The old public `boards/default` data is not migrated. Signed-in private boards
+  start empty except for the default columns. General is filled with sample cards.

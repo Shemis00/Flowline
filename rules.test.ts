@@ -16,6 +16,11 @@ describe("database rules", () => {
     expect(rules.boards[".read"]).toBe(false);
     expect(rules.boards.$boardId[".read"]).toContain("auth.uid");
     expect(rules.boards.$boardId[".read"]).toContain("members");
+    expect(rules.boards.$boardId[".read"]).toContain("general");
+    expect(rules.boards.$boardId.members.$uid[".write"]).toContain("demo-maya");
+    expect(rules.boards.$boardId.members.$uid[".write"]).toContain("$boardId != 'general'");
+    expect(rules.boards.$boardId[".write"]).toContain("general");
+    expect(rules.boards.$boardId.activity.$eventId.actorId[".validate"]).toContain("demo-maya");
     expect(rules.users.$uid[".read"]).toContain("auth.uid == $uid");
     expect(rules.userBoards.$uid[".read"]).toContain("auth.uid == $uid");
   });

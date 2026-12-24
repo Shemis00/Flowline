@@ -6,6 +6,7 @@ import { createInviteCode, parseInviteCode } from "../lib/invite";
 import { accountNameFrom, clearStagedAccountName } from "../lib/profileName";
 import type { MemberRole } from "../types";
 import { memberJoinWrites, ownerBoardWrites } from "./boardPlan";
+import { ensureGeneralBoard, GENERAL_BOARD_ID } from "./generalBoard";
 
 export interface AccountProfile {
   uid: string;
@@ -41,6 +42,7 @@ export function pickBoardId(input: {
   if (input.currentId && !skip.has(input.currentId)) return input.currentId;
   if (input.openedId && !skip.has(input.openedId)) return input.openedId;
   if (input.savedId && boards.some((board) => board.id === input.savedId)) return input.savedId;
+  if (boards.some((board) => board.id === GENERAL_BOARD_ID)) return GENERAL_BOARD_ID;
   return boards[0]?.id ?? null;
 }
 
@@ -247,6 +249,7 @@ async function runBootstrap(
   if (!indexSnap.exists()) {
     await createBoard(db, profile, defaultBoardTitle(profile.name));
   }
+  await ensureGeneralBoard(db, profile);
 
   if (!pendingInvite) return { profile, opened: null, inviteError: null };
 
