@@ -57,7 +57,7 @@ export function PeopleDialog({
   };
 
   return (
-    <Modal label="People" onClose={onClose}>
+    <Modal label="People" onClose={onClose} dataTour="people-dialog">
       {shared && (
         <p className="m-0 text-[13px] text-dim">
           Everyone signed in can join this board. The sample teammates are placeholders.
@@ -65,7 +65,7 @@ export function PeopleDialog({
       )}
 
       {isOwner && inviteCode && !shared && (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5" data-tour="invite-link">
           <span className="field-label">Invite link</span>
           <div className="flex gap-2">
             <input className="field-input" readOnly value={link} aria-label="Invite link" onFocus={(event) => event.target.select()} />

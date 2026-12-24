@@ -15,9 +15,19 @@ interface Props {
   onSelect: (boardId: string) => void;
   onCreate: (title: string) => Promise<void>;
   onJoin: (code: string) => Promise<void>;
+  /** Keep the menu open while the walkthrough is pointing at it. */
+  keepOpen?: boolean;
 }
 
-export function BoardSwitcher({ boards, currentId, currentTitle, onSelect, onCreate, onJoin }: Props) {
+export function BoardSwitcher({
+  boards,
+  currentId,
+  currentTitle,
+  onSelect,
+  onCreate,
+  onJoin,
+  keepOpen = false,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [code, setCode] = useState("");
@@ -26,13 +36,18 @@ export function BoardSwitcher({ boards, currentId, currentTitle, onSelect, onCre
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (keepOpen) setOpen(true);
+    else setOpen(false);
+  }, [keepOpen]);
+
+  useEffect(() => {
+    if (!open || keepOpen) return;
     const onPointer = (event: MouseEvent) => {
       if (!panelRef.current?.contains(event.target as Node)) setOpen(false);
     };
     window.addEventListener("mousedown", onPointer);
     return () => window.removeEventListener("mousedown", onPointer);
-  }, [open]);
+  }, [open, keepOpen]);
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -80,6 +95,7 @@ export function BoardSwitcher({ boards, currentId, currentTitle, onSelect, onCre
         className="btn max-w-[220px]"
         aria-expanded={open}
         aria-haspopup="dialog"
+        data-tour="board-switcher"
         onClick={() => setOpen((value) => !value)}
       >
         <span className="truncate">{currentTitle}</span>
@@ -88,6 +104,7 @@ export function BoardSwitcher({ boards, currentId, currentTitle, onSelect, onCre
         <div
           role="dialog"
           aria-label="Boards"
+          data-tour="board-menu"
           className="absolute z-30 top-full left-0 mt-1 w-[min(18rem,calc(100vw-1.5rem))] bg-surface border border-line rounded-xl shadow-lift p-2 flex flex-col gap-2"
         >
           <ul className="list-none m-0 p-0 flex flex-col gap-1 max-h-48 overflow-y-auto" aria-label="Your boards">
@@ -128,7 +145,7 @@ export function BoardSwitcher({ boards, currentId, currentTitle, onSelect, onCre
             </button>
           </form>
 
-          <form className="flex gap-1.5" onSubmit={join}>
+          <form className="flex gap-1.5" data-tour="invite-join" onSubmit={join}>
             <input
               className="field-input"
               placeholder="Invite code or link"
