@@ -91,7 +91,8 @@ npm run build && npm run preview
 - Keyboard drag & drop: focus a card, `Space` to lift, arrows to move, `Space` to drop
 - **Guided walkthrough** — a step-by-step tour opens on first visit, switching to
   each view as it explains it; close it anytime and reopen it with the ? button
-  in the header
+  in the header. When you are signed in, the tour also covers switching boards,
+  joining with an invite, and sharing an invite link.
 - **Responsive** — works from phones to large desktops: the header wraps and view
   tabs go full-width on small screens, the list view swaps its table for stacked
   cards on phones, dialogs cap at 90% of the viewport height, and on touch screens
@@ -235,7 +236,7 @@ firebase.json             Database rules plus Google and Email/Password
 - Columns can be added and deleted (when empty) but not renamed or reordered;
   the data model supports reordering (`order` field) but no UI was built for it.
 - Automated tests cover ordering, the local store, the dashboard, activity,
-  sign-in, invites, the General board seed, and the database rules. Run them with
-  `npm test`.
+  sign-in, invites, the General board seed, the walkthrough, and the database
+  rules. Run them with `npm test`.
 - The old public `boards/default` data is not migrated. Signed-in private boards
   start empty except for the default columns. General is filled with sample cards.

@@ -55,9 +55,12 @@ export function Board({
   const { state, beginDrag, endDrag } = useBoard(store);
   const [openCardId, setOpenCardId] = useState<string | null>(null);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [tourSwitcherOpen, setTourSwitcherOpen] = useState(false);
+  const [tourPeopleOpen, setTourPeopleOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(
     () => localStorage.getItem(TOUR_SEEN_KEY) !== "true",
   );
+  const peopleOpen = membersOpen || tourPeopleOpen;
 
   const closeTour = () => {
     localStorage.setItem(TOUR_SEEN_KEY, "true");
@@ -149,7 +152,10 @@ export function Board({
         peopleCount={state.members.length}
         peopleLabel={account ? "People" : "Members"}
         onOpenPeople={() => setMembersOpen(true)}
-        onOpenHelp={() => setTourOpen(true)}
+        onOpenHelp={() => {
+          setMembersOpen(false);
+          setTourOpen(true);
+        }}
         onSignOut={account?.onSignOut}
         switcher={
           account ? (
@@ -162,6 +168,7 @@ export function Board({
               onSelect={account.onSelectBoard}
               onCreate={account.onCreateBoard}
               onJoin={account.onJoinBoard}
+              keepOpen={tourSwitcherOpen}
             />
           ) : undefined
         }
@@ -185,7 +192,14 @@ export function Board({
 
       <Footer />
 
-      <Walkthrough open={tourOpen} onClose={closeTour} onViewChange={switchView} />
+      <Walkthrough
+        open={tourOpen}
+        onClose={closeTour}
+        onViewChange={switchView}
+        signedIn={Boolean(account)}
+        onSwitcherOpen={setTourSwitcherOpen}
+        onPeopleOpen={setTourPeopleOpen}
+      />
 
       {selectedCard && (
         <CardModal
@@ -197,7 +211,7 @@ export function Board({
         />
       )}
 
-      {membersOpen && !account && (
+      {peopleOpen && !account && (
         <MembersDialog
           members={members}
           onAdd={(name) => void store.addMember(name)}
@@ -206,7 +220,7 @@ export function Board({
         />
       )}
 
-      {membersOpen && account && (
+      {peopleOpen && account && (
         <PeopleDialog
           members={members}
           currentUid={account.uid}
@@ -221,7 +235,9 @@ export function Board({
             await account.onDeleteBoard();
             setMembersOpen(false);
           }}
-          onClose={() => setMembersOpen(false)}
+          onClose={() => {
+            if (!tourPeopleOpen) setMembersOpen(false);
+          }}
         />
       )}
     </div>
