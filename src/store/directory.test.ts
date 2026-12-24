@@ -32,4 +32,15 @@ describe("pickBoardId", () => {
       pickBoardId({ currentId: "shared", openedId: "shared", savedId: "shared", boards, skip: ["shared"] }),
     ).toBe("mine");
   });
+
+  it("opens the general board when nothing else is remembered", () => {
+    expect(
+      pickBoardId({
+        currentId: null,
+        openedId: null,
+        savedId: null,
+        boards: [{ id: "mine" }, { id: "general" }],
+      }),
+    ).toBe("general");
+  });
 });
