@@ -14,11 +14,11 @@ npm run dev
 
 Open http://localhost:5173.
 
-- With a `.env.local` present (see below), the board persists to **Firebase Realtime
-  Database** and syncs live across browsers/devices — the header badge shows
-  "Firebase Realtime DB".
-- With no configuration, the app falls back to **localStorage** automatically, so it
-  works out of the box (including cross-tab sync via the `storage` event).
+- With all five `VITE_FIREBASE_*` values in `.env.local`, the app asks you to sign in
+  with Google or email and a password. Each account gets private boards. The first
+  board is named after the account, for example `Ada's Board`.
+- If any of those values is missing, the app stays on **localStorage**. The header
+  badge says "This browser", and there are no accounts.
 
 ### Firebase configuration
 
@@ -28,11 +28,12 @@ Copy `.env.example` to `.env.local` and fill in the values from your Firebase we
 VITE_FIREBASE_API_KEY=...
 VITE_FIREBASE_PROJECT_ID=...
 VITE_FIREBASE_DATABASE_URL=https://<project>-default-rtdb.firebaseio.com
-VITE_FIREBASE_AUTH_DOMAIN=...   # optional, derived from project id if omitted
-VITE_FIREBASE_APP_ID=...        # optional
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_APP_ID=...
 ```
 
-Security rules for the database live in `database.rules.json`. Deploy them with:
+Enable Google and Email/Password in Firebase Authentication. Security rules for
+the database live in `database.rules.json`. Deploy them with:
 
 ```bash
 npx -y firebase-tools@latest deploy --only database
@@ -68,8 +69,15 @@ npm run build && npm run preview
 - **Activity** — the board keeps the newest 40 events (card and column changes).
   The dashboard shows the latest 8, with the actor name next to each line.
   Reordering a card inside the same column is not logged.
-- **Team members** — manage members from the header ("Members" button) and assign
-  them to cards; each member gets a colored initials avatar
+- **Sign-in** — Google, or email and a password. Create account asks for a name.
+  The sign-in screen keeps the light/dark toggle. Sign out is in the header.
+- **Private boards** — the header switcher lists your boards, creates a new board,
+  and joins a board with an invite code or link. The last open board is remembered.
+- **People and invites** — signed-in members are the only assignees. The owner
+  copies an invite link from People, can remove a member, and can delete the board.
+  A member can leave. Removing someone clears them from their cards.
+- **Team members** — on the local board, manage members from the header
+  ("Members" button) and assign them to cards; each member gets a colored initials avatar
 - **Add / delete columns** — "+ Add column" at the end of the board; a column can
   be deleted (× in its header) only when it holds no tasks
 - Add cards (Enter to submit), delete (× on hover)
@@ -102,11 +110,10 @@ inserts into the same slot) and invisible to the user.
 
 The UI talks to a tiny `BoardStore` interface with two implementations:
 
-- `RtdbStore` — realtime `onValue` subscription with latency compensation
-  (local writes reflected instantly, then confirmed by the server). Used when
-  Firebase env vars are present.
+- `RtdbStore` — one private board in Realtime Database, with latency compensation.
+  Used after sign-in when all five Firebase env vars are present.
 - `LocalStore` — localStorage + the `storage` event for cross-tab sync.
-  Used otherwise, so a reviewer can run the project with zero setup.
+  Used when Firebase is not fully configured, so the project still runs with zero setup.
 
 Trade-off: two code paths to maintain, but the fallback guarantees "a working
 version" regardless of credentials, and the interface keeps the UI backend-agnostic
@@ -162,26 +169,39 @@ announcements), and ships collision detection + auto-scroll.
 ```
 src/
   types.ts                Card / Column / Member / ActivityEvent / BoardState models
+  auth/
+    FirebaseGate.tsx      Session, board list, invite join, and sign out
+    firebaseAuth.ts       Google and email sign-in
   lib/
     order.ts              Fractional ordering math (midpoints, rebalancing)
     board.ts              Pure board helpers (sorting, lookups, grouping)
     date.ts               Date helpers (today, overdue check, formatting)
     activity.ts           Activity phrases, the 40-event cap, and the dashboard slice
+    invite.ts             Invite codes and invite links
+    errors.ts             Sign-in and board error messages
+    firebase.ts           Firebase app from the five env values
+    profileName.ts        Account name for a new profile
   store/
     types.ts              BoardStore interface
-    rtdb.ts               Firebase Realtime Database implementation
+    rtdb.ts               One private Realtime Database board
     local.ts              localStorage implementation (zero-setup fallback)
     seed.ts               Default columns
-    index.ts              Backend selection from env vars
+    index.ts              Firebase config, or the local board
+    directory.ts          Profile, create board, join board, last open board
+    boardPlan.ts          Ordered writes for creating and joining a board
   hooks/useBoard.ts       Store subscription + optimistic drag state
   components/
     Board.tsx             App shell: derives shared data, hosts views + dialogs
-    AppHeader.tsx         Title, backend badge, members button
+    AppHeader.tsx         Title, badge, board switcher, People, sign out
+    AuthScreen.tsx        Sign in, create account, and Google
+    BoardSwitcher.tsx     Board list, create, and join
+    PeopleDialog.tsx      Members, invite link, leave, and delete
+    ThemeToggle.tsx       Light and dark toggle
     Sidebar.tsx           Collapsible view navigation (icons + labels)
     Footer.tsx            Credit + contact links
     Walkthrough.tsx       Step-by-step feature tour (auto-opens on first visit)
     CardModal.tsx         Card editor dialog (all fields + assignee picker)
-    MembersDialog.tsx     Team member management
+    MembersDialog.tsx     Team member management on the local board
     ui/                   Reusable presentational primitives
       Avatar.tsx          Colored initials avatar
       Chips.tsx           Due-date and status pills
@@ -198,16 +218,15 @@ src/
       AssigneeView.tsx    Tasks grouped per team member
       DashboardView.tsx   Stats, per-column/workload bars, deadlines, activity
   index.css               Tailwind theme tokens + scrollbars + shared classes
-database.rules.json       Schema-validating security rules
+database.rules.json       Auth-only rules for private boards and invite codes
+firebase.json             Database rules plus Google and Email/Password
 ```
 
 ## Known limitations
 
-- Single shared board (`boards/default`), no authentication — the task scope is
-  ordering + persistence. The rules in `database.rules.json` validate document
-  shape and sizes, but anyone with the config can read/write the demo board.
-  Production would add Firebase Auth and per-user boards.
 - Columns can be added and deleted (when empty) but not renamed or reordered;
   the data model supports reordering (`order` field) but no UI was built for it.
-- Automated tests cover ordering, the local store, the dashboard, and the
-  activity log. Run them with `npm test`.
+- Automated tests cover ordering, the local store, the dashboard, activity,
+  sign-in, invites, and the database rules. Run them with `npm test`.
+- The old public `boards/default` data is not migrated. Signed-in boards start empty
+  except for the default columns.

@@ -1,10 +1,26 @@
+import type { ReactNode } from "react";
+
 interface Props {
-  membersCount: number;
-  onOpenMembers: () => void;
-  onOpenHelp: () => void;
+  badge?: string;
+  userName?: string;
+  peopleCount?: number;
+  peopleLabel?: string;
+  onOpenPeople?: () => void;
+  onOpenHelp?: () => void;
+  onSignOut?: () => void;
+  switcher?: ReactNode;
 }
 
-export function AppHeader({ membersCount, onOpenMembers, onOpenHelp }: Props) {
+export function AppHeader({
+  badge,
+  userName,
+  peopleCount = 0,
+  peopleLabel = "Members",
+  onOpenPeople,
+  onOpenHelp,
+  onSignOut,
+  switcher,
+}: Props) {
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 sm:px-5 py-3 border-b border-line bg-surface">
       <h1 className="flex items-center gap-2 text-base sm:text-[17px] font-semibold m-0 tracking-wide">
@@ -27,19 +43,35 @@ export function AppHeader({ membersCount, onOpenMembers, onOpenHelp }: Props) {
           your work, in motion
         </span>
       </h1>
+      {badge && (
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-dim border border-line rounded-full px-2 py-0.5">
+          {badge}
+        </span>
+      )}
+      {switcher}
       <span className="flex-1" />
-      <button className="btn" data-tour="members" onClick={onOpenMembers}>
-        Members ({membersCount})
-      </button>
-      <button
-        className="w-7 h-7 grid place-items-center rounded-full border border-line bg-surface2 text-dim hover:text-accent hover:border-accent text-[13px] font-bold cursor-pointer transition-colors"
-        title="Show walkthrough"
-        aria-label="Show walkthrough"
-        data-tour="help"
-        onClick={onOpenHelp}
-      >
-        ?
-      </button>
+      {userName && <span className="text-[13px] text-dim truncate max-w-[10rem]">{userName}</span>}
+      {onOpenPeople && (
+        <button className="btn" data-tour="members" onClick={onOpenPeople}>
+          {peopleLabel} ({peopleCount})
+        </button>
+      )}
+      {onSignOut && (
+        <button className="btn" type="button" onClick={onSignOut}>
+          Sign out
+        </button>
+      )}
+      {onOpenHelp && (
+        <button
+          className="w-7 h-7 grid place-items-center rounded-full border border-line bg-surface2 text-dim hover:text-accent hover:border-accent text-[13px] font-bold cursor-pointer transition-colors"
+          title="Show walkthrough"
+          aria-label="Show walkthrough"
+          data-tour="help"
+          onClick={onOpenHelp}
+        >
+          ?
+        </button>
+      )}
     </header>
   );
 }

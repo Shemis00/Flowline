@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { BoardStore } from "../store";
+import type { MemberRole } from "../types";
 import { useBoard } from "../hooks/useBoard";
 import { byId, boardOrderedCards, sortColumns, sortMembers } from "../lib/board";
 import { AppHeader } from "./AppHeader";
@@ -12,20 +13,47 @@ import { AssigneeView } from "./views/AssigneeView";
 import { DashboardView } from "./views/DashboardView";
 import { CardModal } from "./CardModal";
 import { MembersDialog } from "./MembersDialog";
+import { PeopleDialog } from "./PeopleDialog";
+import { BoardSwitcher, type BoardSummary } from "./BoardSwitcher";
 import { BoardSkeleton } from "./ui/BoardSkeleton";
 
 const VIEW_STORAGE_KEY = "kanban-view";
 const TOUR_SEEN_KEY = "kanban-tour-seen";
 
+export interface BoardAccount {
+  uid: string;
+  name: string;
+  boards: BoardSummary[];
+  currentBoardId: string;
+  onSignOut: () => void;
+  onSelectBoard: (boardId: string) => void;
+  onCreateBoard: (title: string) => Promise<void>;
+  onJoinBoard: (code: string) => Promise<void>;
+  onRemoveMember: (memberId: string) => Promise<void>;
+  onLeaveBoard: () => Promise<void>;
+  onDeleteBoard: () => Promise<void>;
+}
+
 /**
  * App shell: subscribes to the store, derives shared lookups, and hosts the
  * header, the active view, and the dialogs. All drag & drop lives in KanbanView.
  */
-export function Board({ store }: { store: BoardStore }) {
+export function Board({
+  store,
+  badge,
+  account,
+  notice,
+  onDismissNotice,
+}: {
+  store: BoardStore;
+  badge?: string;
+  account?: BoardAccount;
+  notice?: string | null;
+  onDismissNotice?: () => void;
+}) {
   const { state, beginDrag, endDrag } = useBoard(store);
   const [openCardId, setOpenCardId] = useState<string | null>(null);
   const [membersOpen, setMembersOpen] = useState(false);
-  // The walkthrough opens automatically on the first visit.
   const [tourOpen, setTourOpen] = useState(
     () => localStorage.getItem(TOUR_SEEN_KEY) !== "true",
   );
@@ -34,7 +62,6 @@ export function Board({ store }: { store: BoardStore }) {
     localStorage.setItem(TOUR_SEEN_KEY, "true");
     setTourOpen(false);
   };
-  // The dashboard is the initial view; a previously chosen view is restored.
   const [view, setView] = useState<View>(() => {
     const saved = localStorage.getItem(VIEW_STORAGE_KEY);
     return VIEWS.some((v) => v.id === saved) ? (saved as View) : "dashboard";
@@ -54,15 +81,13 @@ export function Board({ store }: { store: BoardStore }) {
     [state.cards, columns],
   );
 
-  const removeMember = (memberId: string) => {
-    void store.deleteMember(memberId);
-    // Clear dangling assignments so cards never point at a deleted member.
-    for (const card of state.cards) {
-      if (card.assigneeId === memberId) {
-        void store.updateCard(card.id, { assigneeId: null });
-      }
-    }
-  };
+  const currentTitle =
+    state.title ||
+    account?.boards.find((board) => board.id === account.currentBoardId)?.title ||
+    "Board";
+  const role: MemberRole | undefined =
+    members.find((member) => member.id === account?.uid)?.role ??
+    account?.boards.find((board) => board.id === account.currentBoardId)?.role;
 
   const selectedCard = openCardId ? cardsById.get(openCardId) : undefined;
 
@@ -118,10 +143,39 @@ export function Board({ store }: { store: BoardStore }) {
   return (
     <div className="flex flex-col h-full">
       <AppHeader
-        membersCount={state.members.length}
-        onOpenMembers={() => setMembersOpen(true)}
+        badge={badge}
+        userName={account?.name}
+        peopleCount={state.members.length}
+        peopleLabel={account ? "People" : "Members"}
+        onOpenPeople={() => setMembersOpen(true)}
         onOpenHelp={() => setTourOpen(true)}
+        onSignOut={account?.onSignOut}
+        switcher={
+          account ? (
+            <BoardSwitcher
+              boards={account.boards.map((board) =>
+                board.id === account.currentBoardId ? { ...board, title: currentTitle, role: role ?? board.role } : board,
+              )}
+              currentId={account.currentBoardId}
+              currentTitle={currentTitle}
+              onSelect={account.onSelectBoard}
+              onCreate={account.onCreateBoard}
+              onJoin={account.onJoinBoard}
+            />
+          ) : undefined
+        }
       />
+
+      {notice && (
+        <div className="flex items-center gap-3 px-3 sm:px-5 py-2 bg-danger/10 text-danger-text text-[13px] border-b border-line">
+          <span className="flex-1">{notice}</span>
+          {onDismissNotice && (
+            <button className="btn" type="button" onClick={onDismissNotice}>
+              Dismiss
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-1 min-h-0">
         <Sidebar view={view} onViewChange={switchView} />
@@ -142,11 +196,29 @@ export function Board({ store }: { store: BoardStore }) {
         />
       )}
 
-      {membersOpen && (
+      {membersOpen && !account && (
         <MembersDialog
           members={members}
           onAdd={(name) => void store.addMember(name)}
-          onRemove={removeMember}
+          onRemove={(memberId) => void store.deleteMember(memberId)}
+          onClose={() => setMembersOpen(false)}
+        />
+      )}
+
+      {membersOpen && account && (
+        <PeopleDialog
+          members={members}
+          currentUid={account.uid}
+          inviteCode={state.inviteCode}
+          onRemove={account.onRemoveMember}
+          onLeave={async () => {
+            await account.onLeaveBoard();
+            setMembersOpen(false);
+          }}
+          onDeleteBoard={async () => {
+            await account.onDeleteBoard();
+            setMembersOpen(false);
+          }}
           onClose={() => setMembersOpen(false)}
         />
       )}
