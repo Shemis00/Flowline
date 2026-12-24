@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LocalStore } from "./local";
 import { ORDER_GAP } from "../lib/order";
+import { ActivityText } from "../lib/activity";
 import type { BoardState } from "../types";
 
 async function getState(store: LocalStore): Promise<BoardState> {
@@ -21,6 +22,7 @@ describe("LocalStore", () => {
     expect(state.columns.length).toBeGreaterThan(0);
     expect(state.cards).toEqual([]);
     expect(state.members).toEqual([]);
+    expect(state.activity).toEqual([]);
   });
 
   it("adds, updates, moves, and deletes cards", async () => {
@@ -106,9 +108,39 @@ describe("LocalStore", () => {
     expect(state.members).toHaveLength(1);
     expect(state.members[0].name).toBe("Ada");
 
-    await store.deleteMember(state.members[0].id);
+    const memberId = state.members[0].id;
+    const columnId = state.columns[0].id;
+    await store.addCard(columnId, "Assigned");
+    state = await getState(store);
+    const cardId = state.cards[0].id;
+    await store.updateCard(cardId, { assigneeId: memberId });
+    const before = (await getState(store)).activity.length;
+
+    await store.deleteMember(memberId);
     state = await getState(store);
     expect(state.members).toHaveLength(0);
+    expect(state.cards[0].assigneeId).toBeUndefined();
+    expect(state.activity).toHaveLength(before);
+  });
+
+  it("logs card changes and skips a reorder inside the same column", async () => {
+    const store = new LocalStore();
+    let state = await getState(store);
+    const [first, second] = state.columns;
+
+    await store.addCard(first.id, "Ship");
+    state = await getState(store);
+    const cardId = state.cards[0].id;
+    expect(state.activity.at(-1)?.text).toBe(ActivityText.addedCard);
+
+    await store.moveCard(cardId, first.id, ORDER_GAP);
+    state = await getState(store);
+    expect(state.activity.some((event) => event.text === ActivityText.movedCard)).toBe(false);
+
+    await store.moveCard(cardId, second.id, ORDER_GAP);
+    state = await getState(store);
+    expect(state.activity.some((event) => event.text === ActivityText.movedCard)).toBe(true);
+    expect(state.activity.at(-1)?.actorName).toBe("You");
   });
 
   it("persists across LocalStore instances via localStorage", async () => {

@@ -32,10 +32,19 @@ export interface Member {
   createdAt: number;
 }
 
+export interface ActivityEvent {
+  id: string;
+  actorId: string;
+  actorName: string;
+  text: string;
+  time: number;
+}
+
 export interface BoardState {
   columns: Column[];
   cards: Card[];
   members: Member[];
+  activity: ActivityEvent[];
   /** False until the first snapshot from the backing store arrives. */
   loaded: boolean;
 }

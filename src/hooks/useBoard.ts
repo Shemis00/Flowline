@@ -13,6 +13,7 @@ export function useBoard(store: BoardStore) {
     columns: [],
     cards: [],
     members: [],
+    activity: [],
     loaded: false,
   });
   const draggingRef = useRef(false);

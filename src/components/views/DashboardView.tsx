@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import type { Card, Column, Member } from "../../types";
+import type { ActivityEvent, Card, Column, Member } from "../../types";
+import { latestActivity } from "../../lib/activity";
 import { unassignedCards } from "../../lib/board";
 import { isOverdue, todayISO, formatFriendlyDate } from "../../lib/date";
 import { Avatar } from "../ui/Avatar";
@@ -10,6 +11,7 @@ interface Props {
   columns: Column[];
   /** Members pre-sorted by join date. */
   members: Member[];
+  activity?: ActivityEvent[];
   onOpenCard: (cardId: string) => void;
 }
 
@@ -66,7 +68,7 @@ const PANEL = "bg-surface border border-line rounded-xl p-4 flex flex-col gap-2.
 const PANEL_HEADING = "m-0 mb-1 text-xs font-semibold uppercase tracking-wider text-dim";
 
 /** Board overview: headline stats, tasks per column, workload, upcoming deadlines. */
-export function DashboardView({ cards, columns, members, onOpenCard }: Props) {
+export function DashboardView({ cards, columns, members, activity = [], onOpenCard }: Props) {
   const today = todayISO();
   const overdue = cards.filter((c) => c.dueDate && isOverdue(c.dueDate));
   const dueToday = cards.filter((c) => c.dueDate === today);
@@ -83,6 +85,8 @@ export function DashboardView({ cards, columns, members, onOpenCard }: Props) {
   }));
   const unassignedCount = unassignedCards(cards, members).length;
   const maxWorkload = Math.max(1, ...workload.map((w) => w.count), unassignedCount);
+
+  const recentActivity = latestActivity(activity);
 
   const upcoming = cards
     .filter((c) => c.dueDate && c.dueDate >= today)
@@ -157,6 +161,22 @@ export function DashboardView({ cards, columns, members, onOpenCard }: Props) {
           )}
         </section>
       </div>
+
+      <section className={PANEL}>
+        <h3 className={PANEL_HEADING}>Activity</h3>
+        {recentActivity.length > 0 ? (
+          <ul className="list-none m-0 p-0 flex flex-col gap-1.5">
+            {recentActivity.map((event) => (
+              <li key={event.id} className="text-[13.5px] leading-snug">
+                <span className="font-semibold">{event.actorName}</span>{" "}
+                <span className="text-dim">{event.text}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-xs text-dim">No activity yet.</p>
+        )}
+      </section>
     </ViewShell>
   );
 }

@@ -77,6 +77,7 @@ export function Board({ store }: { store: BoardStore }) {
             cards={orderedCards}
             columns={columns}
             members={members}
+            activity={state.activity}
             onOpenCard={setOpenCardId}
           />
         );

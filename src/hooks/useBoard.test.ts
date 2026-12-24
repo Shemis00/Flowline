@@ -37,6 +37,7 @@ describe("useBoard", () => {
       columns: [{ id: "c1", title: "Todo", order: 1 }],
       cards: [],
       members: [],
+      activity: [],
       loaded: true,
     });
 
@@ -57,6 +58,7 @@ describe("useBoard", () => {
       columns: [{ id: "c1", title: "Todo", order: 1 }],
       cards: [card],
       members: [],
+      activity: [],
       loaded: true,
     });
 
@@ -72,6 +74,7 @@ describe("useBoard", () => {
         columns: [{ id: "c1", title: "Todo", order: 1 }],
         cards: [{ ...card, title: "Remote edit" }],
         members: [],
+        activity: [],
         loaded: true,
       });
     });

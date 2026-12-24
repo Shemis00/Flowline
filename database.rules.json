@@ -47,6 +47,23 @@
             "createdAt": { ".validate": "newData.isNumber()" },
             "$other": { ".validate": false }
           }
+        },
+        "activity": {
+          "$eventId": {
+            ".write": true,
+            ".validate": "newData.hasChildren(['actorId', 'actorName', 'text', 'time'])",
+            "actorId": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+            },
+            "actorName": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+            },
+            "time": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
         }
       }
     }

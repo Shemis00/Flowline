@@ -1,7 +1,8 @@
-import type { BoardState, Card, CardUpdate, Column, Member } from "../types";
+import type { ActivityEvent, BoardState, Card, CardUpdate, Column, Member } from "../types";
 import type { BoardStore } from "./types";
 import { DEFAULT_COLUMNS } from "./seed";
 import { ORDER_GAP } from "../lib/order";
+import { ActivityText, appendActivity } from "../lib/activity";
 
 const STORAGE_KEY = "kanban-board-v1";
 
@@ -9,6 +10,7 @@ interface PersistedData {
   columns: Column[];
   cards: Card[];
   members: Member[];
+  activity: ActivityEvent[];
 }
 
 function load(): PersistedData {
@@ -20,6 +22,7 @@ function load(): PersistedData {
         columns: parsed.columns ?? [],
         cards: parsed.cards ?? [],
         members: parsed.members ?? [],
+        activity: sanitizeActivity(parsed.activity),
       };
     }
   } catch {
@@ -33,7 +36,23 @@ function load(): PersistedData {
     })),
     cards: [],
     members: [],
+    activity: [],
   };
+}
+
+function sanitizeActivity(value: unknown): ActivityEvent[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is ActivityEvent => {
+    if (!item || typeof item !== "object") return false;
+    const event = item as Partial<ActivityEvent>;
+    return (
+      typeof event.id === "string" &&
+      typeof event.actorId === "string" &&
+      typeof event.actorName === "string" &&
+      typeof event.text === "string" &&
+      typeof event.time === "number"
+    );
+  });
 }
 
 /**
@@ -63,6 +82,7 @@ export class LocalStore implements BoardStore {
       columns: [...this.data.columns],
       cards: [...this.data.cards],
       members: [...this.data.members],
+      activity: [...this.data.activity],
       loaded: true,
     };
   }
@@ -78,6 +98,16 @@ export class LocalStore implements BoardStore {
     return () => this.listeners.delete(listener);
   }
 
+  private log(text: string) {
+    this.data.activity = appendActivity(this.data.activity, {
+      id: crypto.randomUUID(),
+      actorId: "local",
+      actorName: "You",
+      text,
+      time: Date.now(),
+    });
+  }
+
   async addCard(columnId: string, title: string): Promise<void> {
     this.data.cards.push({
       id: crypto.randomUUID(),
@@ -86,32 +116,41 @@ export class LocalStore implements BoardStore {
       order: Date.now(),
       createdAt: Date.now(),
     });
+    this.log(ActivityText.addedCard);
     this.persist();
   }
 
   async updateCard(cardId: string, updates: CardUpdate): Promise<void> {
     const card = this.data.cards.find((c) => c.id === cardId);
     if (!card) return;
+    let changed = updates.title !== undefined;
     if (updates.title !== undefined) card.title = updates.title;
     for (const key of ["description", "dueDate", "assigneeId"] as const) {
       const val = updates[key];
       if (val === undefined) continue;
+      changed = true;
       if (val === null) delete card[key];
       else card[key] = val;
     }
+    if (!changed) return;
+    this.log(ActivityText.editedCard);
     this.persist();
   }
 
   async deleteCard(cardId: string): Promise<void> {
+    const existed = this.data.cards.some((card) => card.id === cardId);
     this.data.cards = this.data.cards.filter((c) => c.id !== cardId);
+    if (existed) this.log(ActivityText.deletedCard);
     this.persist();
   }
 
   async moveCard(cardId: string, columnId: string, order: number): Promise<void> {
     const card = this.data.cards.find((c) => c.id === cardId);
     if (card) {
+      const previous = card.columnId;
       card.columnId = columnId;
       card.order = order;
+      if (previous !== columnId) this.log(ActivityText.movedCard);
       this.persist();
     }
   }
@@ -126,6 +165,7 @@ export class LocalStore implements BoardStore {
 
   async addColumn(title: string, order: number): Promise<void> {
     this.data.columns.push({ id: crypto.randomUUID(), title, order });
+    this.log(ActivityText.addedColumn);
     this.persist();
   }
 
@@ -146,7 +186,9 @@ export class LocalStore implements BoardStore {
   }
 
   async deleteColumn(columnId: string): Promise<void> {
+    const existed = this.data.columns.some((column) => column.id === columnId);
     this.data.columns = this.data.columns.filter((c) => c.id !== columnId);
+    if (existed) this.log(ActivityText.deletedColumn);
     this.persist();
   }
 
@@ -157,6 +199,9 @@ export class LocalStore implements BoardStore {
 
   async deleteMember(memberId: string): Promise<void> {
     this.data.members = this.data.members.filter((m) => m.id !== memberId);
+    for (const card of this.data.cards) {
+      if (card.assigneeId === memberId) delete card.assigneeId;
+    }
     this.persist();
   }
 }

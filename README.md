@@ -57,13 +57,17 @@ npm run build && npm run preview
   reload and syncs live across clients
 - **Four views** — switch in the collapsible sidebar (open by default, remembered
   across reloads) between **Dashboard** (the initial view:
-  headline stats, tasks per column, workload per member, upcoming deadlines),
+  headline stats, tasks per column, workload per member, upcoming deadlines,
+  and the latest activity),
   **Kanban** (drag & drop board), **List** (flat table of all tasks in board
   order), and **By assignee** (tasks grouped per team member, plus an Unassigned
   bucket); the chosen view is remembered across reloads, and cards open the same
   editor from any view
 - **Rich cards** — title, description, due date (overdue dates highlighted), and
   assignee; click a card to open the editor
+- **Activity** — the board keeps the newest 40 events (card and column changes).
+  The dashboard shows the latest 8, with the actor name next to each line.
+  Reordering a card inside the same column is not logged.
 - **Team members** — manage members from the header ("Members" button) and assign
   them to cards; each member gets a colored initials avatar
 - **Add / delete columns** — "+ Add column" at the end of the board; a column can
@@ -157,11 +161,12 @@ announcements), and ships collision detection + auto-scroll.
 
 ```
 src/
-  types.ts                Card / Column / Member / BoardState models
+  types.ts                Card / Column / Member / ActivityEvent / BoardState models
   lib/
     order.ts              Fractional ordering math (midpoints, rebalancing)
     board.ts              Pure board helpers (sorting, lookups, grouping)
     date.ts               Date helpers (today, overdue check, formatting)
+    activity.ts           Activity phrases, the 40-event cap, and the dashboard slice
   store/
     types.ts              BoardStore interface
     rtdb.ts               Firebase Realtime Database implementation
@@ -191,7 +196,7 @@ src/
     views/                Read-only projections of the same data
       ListView.tsx        Table (desktop) / stacked cards (mobile)
       AssigneeView.tsx    Tasks grouped per team member
-      DashboardView.tsx   Stats, per-column/workload bars, deadlines
+      DashboardView.tsx   Stats, per-column/workload bars, deadlines, activity
   index.css               Tailwind theme tokens + scrollbars + shared classes
 database.rules.json       Schema-validating security rules
 ```
@@ -204,6 +209,5 @@ database.rules.json       Schema-validating security rules
   Production would add Firebase Auth and per-user boards.
 - Columns can be added and deleted (when empty) but not renamed or reordered;
   the data model supports reordering (`order` field) but no UI was built for it.
-- No automated tests — with the 48h scope I prioritized manual edge-case
-  hardening; the ordering math in `lib/order.ts` is pure and would be the first
-  unit-test target.
+- Automated tests cover ordering, the local store, the dashboard, and the
+  activity log. Run them with `npm test`.

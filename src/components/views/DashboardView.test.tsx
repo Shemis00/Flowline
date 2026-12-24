@@ -47,4 +47,29 @@ describe("DashboardView", () => {
     await user.click(screen.getByRole("button", { name: /Write tests/i }));
     expect(onOpenCard).toHaveBeenCalledWith("c1");
   });
+
+  it("shows the actor name next to the latest activity", () => {
+    const events = Array.from({ length: 9 }, (_, index) => ({
+      id: `a${index}`,
+      actorId: "m1",
+      actorName: index === 8 ? "Grace" : "Ada",
+      text: index === 8 ? "added a card" : `older ${index}`,
+      time: index,
+    }));
+
+    render(
+      <DashboardView
+        cards={cards}
+        columns={columns}
+        members={members}
+        activity={events}
+        onOpenCard={vi.fn()}
+      />,
+    );
+
+    const line = screen.getByText("added a card").closest("li");
+    expect(line).toHaveTextContent("Grace");
+    expect(line).toHaveTextContent("added a card");
+    expect(screen.queryByText("older 0")).not.toBeInTheDocument();
+  });
 });
