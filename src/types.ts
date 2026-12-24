@@ -26,10 +26,14 @@ export interface Column {
   order: number;
 }
 
+export type MemberRole = "owner" | "member";
+
 export interface Member {
   id: string;
   name: string;
   createdAt: number;
+  /** Present when the person is a signed-in account on the board. */
+  role?: MemberRole;
 }
 
 export interface ActivityEvent {
@@ -47,4 +51,7 @@ export interface BoardState {
   activity: ActivityEvent[];
   /** False until the first snapshot from the backing store arrives. */
   loaded: boolean;
+  title?: string;
+  inviteCode?: string;
+  ownerId?: string;
 }
